@@ -27,6 +27,8 @@ OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 #include "wc4w.h"
 
 
+DWORD space_frame_time_24_fps = 0;
+
 
 //_________________________________________________
 static float Rotation_to_Radians(LONG rotation_val) {
@@ -378,7 +380,7 @@ static void __declspec(naked) update_object_rotation(void) {
 
 //_____________________________________________________________________________
 static void Update_Cap_Ship_Rotation(LONG i_obj_matrix[3][3], LONG* obj_struct) {
-
+    
     LONG p_axis = obj_struct[17];
     LONG y_axis = obj_struct[18];
     LONG r_axis = obj_struct[19];
@@ -653,9 +655,86 @@ static void __declspec(naked) pc_rotation_calulations(void) {
 static void __declspec(naked) regulate_destroyed_ship_spin(void) {
     //original value 2560 = 10(frame time x 4 for 24fps) x 256 which should be space_frame_time_ms_x4 * 256;
     __asm {
-        mov eax, p_wc4_space_frame_time_ms_x4
+        mov eax, p_wc4_space_frame_time
         mov eax, dword ptr ds : [eax]
         shl eax, 8
+        ret
+    }
+}
+
+
+//_____________________________________________________________
+static void Update_Movement_Time_24_FPS(DWORD space_frame_time) {
+    //allows slow rotating ships to move at high FPS by limiting movement to 24 Hz and accumulating the time multiplier during the frames in between.
+    static DWORD accumulated_ft = space_frame_time;
+    static bool move_now = false;
+
+    if (space_frame_time < 10) {
+        if (!move_now) {
+            if (accumulated_ft >= 10) {
+                move_now = true;
+                space_frame_time_24_fps = accumulated_ft;
+                //Debug_Info("space_frame_time_24_fps: %d", space_frame_time_24_fps);
+            }
+            else
+                accumulated_ft += space_frame_time;
+
+        }
+        else if (move_now) {
+            accumulated_ft = space_frame_time;
+            move_now = false;
+            space_frame_time_24_fps = 0;
+        }
+    }
+    else {
+        space_frame_time_24_fps = space_frame_time;
+        accumulated_ft = space_frame_time;
+        move_now = false;
+    }
+    //original code, set p_wc4_space_frame_time.
+    *p_wc4_space_frame_time = space_frame_time;
+}
+
+
+//_____________________________________________________________
+static void __declspec(naked) update_movement_time_24_fps(void) {
+
+    __asm {
+        push ecx
+#ifdef VERSION_WC4_DVD
+        push ebx
+        push ebp
+#else
+        push esi
+        push edi
+#endif
+
+        push eax
+        call Update_Movement_Time_24_FPS
+        add esp, 0x4
+
+#ifdef VERSION_WC4_DVD
+        pop ebp
+        pop ebx
+#else
+        pop edi
+        pop esi
+#endif
+        pop ecx
+        ret
+    }
+}
+
+
+//__________________________________________________________________
+static void __declspec(naked) update_object_movement_at_24_fps(void) {
+
+    __asm {
+#ifdef VERSION_WC4_DVD
+        mov edi, space_frame_time_24_fps
+#else
+        mov eax, space_frame_time_24_fps
+#endif
         ret
     }
 }
@@ -719,6 +798,18 @@ void Modifications_ObjectRotation() {
     //jump over regular rotation update functions
     MemWrite16(0x41430D, 0x5048, 0x23EB);//JMP SHORT 00414332
     //------------------------------------------------------------------
+
+    //----limits rotation/motion to 24 Hz. High frame rates were preventing cap ships movement due to rounding issues.------
+    //set 24 Hz timer to regulate ship movement.
+    MemWrite8(0x47874B, 0xA3, 0xE8);
+    FuncWrite32(0x47874C, 0x4C51CC, (DWORD)&update_movement_time_24_fps);
+    //regular ship rotation/motion time.
+    //MemWrite16(0x423549, 0x3D8B, 0xE890);
+    //FuncWrite32(0x42354B, 0x4C51CC, (DWORD)&update_object_movement_at_24_fps);
+    //cap ships rotation/motion time.
+    MemWrite16(0x413F99, 0x3D8B, 0xE890);
+    FuncWrite32(0x413F9B, 0x4C51CC, (DWORD)&update_object_movement_at_24_fps);
+    //----------------------------------------------------------------------------------------------------------------------
 }
 
 #else
@@ -779,6 +870,18 @@ void Modifications_ObjectRotation() {
     //jump over regular rotation update functions
     MemWrite16(0x4566FC, 0x5008, 0x26EB);//JMP SHORT 00456724
     //------------------------------------------------------------------
+
+    //----limits rotation/motion to 24 Hz. High frame rates were preventing cap ships movement due to rounding issues.------
+    //set 24 Hz timer to regulate ship movement.
+    MemWrite8(0x411E03, 0xA3, 0xE8);
+    FuncWrite32(0x411E04, 0x4C0640, (DWORD)&update_movement_time_24_fps);
+    //regular ship rotation/motion time.
+    //MemWrite8(0x454E63, 0xA1, 0xE8);
+    //FuncWrite32(0x454E64, 0x4C0640, (DWORD)&update_object_movement_at_24_fps);
+    //cap ships rotation/motion time.
+    MemWrite8(0x456323, 0xA1, 0xE8);
+    FuncWrite32(0x456324, 0x4C0640, (DWORD)&update_object_movement_at_24_fps);
+    //----------------------------------------------------------------------------------------------------------------------
 }
 
 #endif

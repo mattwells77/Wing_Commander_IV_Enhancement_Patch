@@ -384,7 +384,7 @@ extern LONG* p_wc4_crosshair_target_area_size;
 extern int16_t* p_wc4_space_x;
 extern int16_t* p_wc4_space_y;
 
-extern DWORD* p_wc4_space_frame_time_ms_x4;
+extern DWORD* p_wc4_space_frame_time;
 
 extern char* p_wc4_cmd_mission_name;
 

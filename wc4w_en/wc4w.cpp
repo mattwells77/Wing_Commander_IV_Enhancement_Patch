@@ -254,7 +254,7 @@ LONG(*wc4_draw_line)(DRAW_BUFFER_MAIN* p_db, LONG x1, LONG y1, LONG x2, LONG y2,
 int16_t* p_wc4_space_x = nullptr;
 int16_t* p_wc4_space_y = nullptr;
 
-DWORD* p_wc4_space_frame_time_ms_x4 = nullptr;
+DWORD* p_wc4_space_frame_time = nullptr;
 
 BOOL(*wc4_save_game)(DWORD save_num, const char* title) = nullptr;
 BOOL(*wc4_delete_file)(const char* file_path) = nullptr;;
@@ -502,7 +502,7 @@ void WC4W_Setup() {
     p_wc4_space_x = (int16_t*)0x4CCB88;
     p_wc4_space_y = (int16_t*)0x4CCB8A;
 
-    p_wc4_space_frame_time_ms_x4 = (DWORD*)0x4C51CC;
+    p_wc4_space_frame_time = (DWORD*)0x4C51CC;
 
     wc4_save_game = (BOOL(*)(DWORD, const char*))0x4515C0;
     wc4_delete_file = (BOOL(*)(const char*))0x4AC190;
@@ -749,7 +749,7 @@ void WC4W_Setup() {
     p_wc4_space_x = (int16_t*)0x4CCE30;
     p_wc4_space_y = (int16_t*)0x4CCE32;
 
-    p_wc4_space_frame_time_ms_x4 = (DWORD*)0x4C0640;
+    p_wc4_space_frame_time = (DWORD*)0x4C0640;
 
     wc4_save_game = (BOOL(*)(DWORD, const char*))0x479180;
     wc4_delete_file = (BOOL(*)(const char*))0x4B7496;
