@@ -244,7 +244,7 @@ static BOOL Play_HD_Movie_Sequence_Primary(char* mve_path) {
 
     Sleep(150);//add a small delay to reduce unintended button clicks after ending a movie by double-clicking.
 
-    while (Get_Key_State(0x1, 0, 0))
+    while (Get_Key_State(0x1, 0, 0) || *p_wc4_movie_halt_flag)
         wc4_translate_messages_keys();
 
     Debug_Info_Movie("Play_HD_Movie_Sequence: Done:%d", play_successfull);
@@ -416,7 +416,7 @@ static BOOL Play_HD_Movie_Sequence_Secondary(void* p_wc4_movie_class, void* p_si
 
     Sleep(150);//add a small delay to reduce unintended button clicks after ending a movie by double-clicking.
 
-    while (Get_Key_State(0x1, 0, 0))
+    while (Get_Key_State(0x1, 0, 0) || *p_wc4_movie_halt_flag)
         wc4_translate_messages_keys();
 
     Debug_Info_Movie("Play_HD_Movie_Sequence_Secondary: Done");
