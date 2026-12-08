@@ -37,20 +37,16 @@ static DWORD Music_Player(MUSIC_CLASS* music_class) {
     //This function runs in a seperate thread.
 
     is_Music_Player_Initializing = true;
-    static bool deleting_music_player = false;
 
-    while (deleting_music_player)
-        Sleep(0);
-
-    if (p_Music_Player)
-        delete p_Music_Player;
-
-    p_Music_Player = new LibVlc_Music(music_class);
+    if (!p_Music_Player)
+        p_Music_Player = new LibVlc_Music(music_class);
+    else
+        p_Music_Player->Set_Music_Class(music_class);
 
     //set flags than wait for music data to load.
     music_class->header.flags |= 0x21;
     while (!(music_class->header.flags & 0xC0)) {
-        Sleep(64);
+        Sleep(100);
         Debug_Info_Music("Music_Player Init: Waiting...");
     }
     Debug_Info_Music("Music_Player Init: DONE");
@@ -58,7 +54,7 @@ static DWORD Music_Player(MUSIC_CLASS* music_class) {
 
     //periodically check for tune changes and update.
     while (!(music_class->header.flags & 0x80)) {
-        Sleep(64);
+        Sleep(100);
         p_Music_Player->Update_Tune();
     }
 
@@ -67,13 +63,6 @@ static DWORD Music_Player(MUSIC_CLASS* music_class) {
     }
 
     music_class->header.flags &= 0xFFFFFFFE;
-
-    if (p_Music_Player) {
-        deleting_music_player = true;
-        delete p_Music_Player;
-        p_Music_Player = nullptr;
-        deleting_music_player = false;
-    }
 
     Debug_Info_Music("Music_Player DONE");
     return 0;

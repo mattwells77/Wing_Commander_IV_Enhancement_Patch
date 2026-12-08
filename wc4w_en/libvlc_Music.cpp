@@ -274,10 +274,12 @@ bool LibVlc_Music::Update_Tune() {
 
 //____________________________________________________________________________________________
 bool LibVlc_Music::Load_Tune_Data(int tune_num, const char* tune_name, MUSIC_FILE* music_file) {
+    
+    if (tune[tune_num]) //Check if tune is already loaded.
+        return true;
+
     Debug_Info_Music("LibVlc_Music: Load_Tune_Data tune: %d", tune_num);
 
-    if (tune[tune_num])
-        delete tune[tune_num];
     tune[tune_num] = new TUNE_DATA(music_file->file.file_size);
 
     if (tune_name) {

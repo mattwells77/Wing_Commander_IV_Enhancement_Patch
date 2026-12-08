@@ -204,6 +204,15 @@ static bool Check_Window_GUI_Scaling_Limits(HWND hwnd, RECT* p_rc_win, bool set_
 
 //________________________
 static bool Display_Exit() {
+
+#ifndef VERSION_WC4_DVD
+    Music_Class_Destructor();
+#endif
+
+    if (p_Music_Player)
+        delete p_Music_Player;
+    p_Music_Player = nullptr;
+
     if (pMovie_vlc)
         delete pMovie_vlc;
     pMovie_vlc = nullptr;
@@ -212,9 +221,6 @@ static bool Display_Exit() {
         delete pMovie_vlc_Inflight;
     pMovie_vlc_Inflight = nullptr;
 
-#ifndef VERSION_WC4_DVD
-    Music_Class_Destructor();
-#endif
     Display_Dx_Destroy();
     return 0;
 }
