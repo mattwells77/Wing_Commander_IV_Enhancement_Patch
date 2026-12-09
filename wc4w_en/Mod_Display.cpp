@@ -1568,7 +1568,7 @@ static void __declspec(naked) winproc_movie_message_check(void) {
 static void Start_Display_Setup(BOOL no_full_screen) {
 
     if(ConfigReadInt(L"MAIN", L"ENABLE_CONTROLLER_ENHANCEMENTS", CONFIG_MAIN_ENABLE_CONTROLLER_ENHANCEMENTS))
-        Modifications_Controller_Enhancements(); //Modifications_Joystick();
+        Modifications_Controller_Enhancements();
     if (ConfigReadInt(L"MAIN", L"ENABLE_MUSIC_ENHANCEMENTS", CONFIG_MAIN_ENABLE_MUSIC_ENHANCEMENTS))
         Modifications_Music();
     if (ConfigReadInt(L"MAIN", L"ENABLE_ESC_KEY_TO_EXIT_GAME", CONFIG_MAIN_ENABLE_ESC_KEY_TO_EXIT_GAME))
@@ -1576,6 +1576,8 @@ static void Start_Display_Setup(BOOL no_full_screen) {
 
     if (ConfigReadInt(L"SPACE", L"ENABLE_REPLAY_LAST_MISSION", CONFIG_SPACE_ENABLE_REPLAY_LAST_MISSION))
         Modifications_Replay_Last_Mission();
+    if (ConfigReadInt(L"SPACE", L"HANGER_BAY_ALWAYS_VISIBLE", CONFIG_SPACE_HANGER_BAY_ALWAYS_VISIBLE))
+    Modifications_Hanger_Bay_Always_Visible();
 
     if (no_full_screen)
         *p_wc4_is_windowed = TRUE;
@@ -1888,6 +1890,31 @@ static void __declspec(naked) check_sys_key(void) {
 #endif
         ret
     }
+}
+
+
+//____________________________________________
+void Modifications_Hanger_Bay_Always_Visible() {
+
+#ifdef VERSION_WC4_DVD
+    MemWrite16(0x483EB2, 0x0C74, 0x9090);
+    MemWrite16(0x486682, 0x0C74, 0x9090);
+
+    MemWrite16(0x45F917, 0x8D0F, 0xE990);
+    MemWrite32(0x45F919, 0x0174, 0x0195);//JMP 0045FAB2
+
+    MemWrite16(0x4625A7, 0x8D0F, 0xE990);
+    MemWrite32(0x4625A9, 0x016A, 0x018B);//JMP 00462738
+#else
+    MemWrite16(0x4A3581, 0x0C74, 0x9090);
+    MemWrite16(0x4A7B71, 0x0C74, 0x9090);
+
+    MemWrite16(0x430CE9, 0x8D0F, 0xE990);
+    MemWrite32(0x430CEB, 0x014D, 0x0170);//JMP 00430E5F
+
+    MemWrite16(0x4343A9, 0x8D0F, 0xE990);
+    MemWrite32(0x4343AB, 0x0157, 0x017A);//JMP 00434529
+#endif
 }
 
 

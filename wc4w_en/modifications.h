@@ -35,6 +35,7 @@ void Modifications_Music();
 void Modifications_Movies();
 void Modifications_Keyboard_ESC_To_Exit();
 void Modifications_Replay_Last_Mission();
+void Modifications_Hanger_Bay_Always_Visible();
 
 void Set_WindowActive_State(BOOL isActive);
 
