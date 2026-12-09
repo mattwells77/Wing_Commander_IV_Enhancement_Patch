@@ -378,16 +378,15 @@ static void __declspec(naked) update_object_rotation(void) {
 #endif
 
 
-//_____________________________________________________________________________
-static void Update_Cap_Ship_Rotation(LONG i_obj_matrix[3][3], LONG* obj_struct) {
-    
-    LONG p_axis = obj_struct[17];
-    LONG y_axis = obj_struct[18];
-    LONG r_axis = obj_struct[19];
 
-    float f_y_axis = Rotation_to_Radians(-y_axis);
-    float f_p_axis = Rotation_to_Radians(-p_axis);
-    float f_r_axis = Rotation_to_Radians(-r_axis);
+//__________________________________________________________________________________________________________
+static void Update_General_Rotation(LONG i_obj_matrix[3][3], LONG* p_p_axis, LONG* p_r_axis, LONG* p_y_axis) {
+
+    //Debug_Info("Update_General_Rotation p%d, y%d, r%d", -*p_p_axis, *p_y_axis, *p_r_axis);
+
+    float f_y_axis = Rotation_to_Radians(-*p_y_axis);
+    float f_p_axis = Rotation_to_Radians(-*p_p_axis);
+    float f_r_axis = Rotation_to_Radians(-*p_r_axis);
 
     float f_calc_matrix[3][3]{ 0.0f };
     float f_ret_matrix[3][3]{ 0.0f };
@@ -421,6 +420,81 @@ static void Update_Cap_Ship_Rotation(LONG i_obj_matrix[3][3], LONG* obj_struct) 
 
     //update object matrix
     CopyMatrix3x3(i_obj_matrix, f_ret_matrix);
+}
+
+
+//__________________________________________________________
+static void __declspec(naked) update_general_rotation(void) {
+
+    __asm {
+        push ebp
+        push esi
+        push edi
+
+        push[esp + 0x18]
+        push[esp + 0x18]
+        push[esp + 0x18]
+        push ecx
+        call Update_General_Rotation
+        add esp, 0x10
+
+        pop edi
+        pop esi
+        pop ebp
+
+        ret 0x0C
+    }
+}
+
+
+//___________________________________________________________________________________________________________
+static void Update_Asteroid_Rotation(LONG i_obj_matrix[3][3], LONG* p_p_axis, LONG* p_r_axis, LONG* p_y_axis) {
+
+    LONG p_axis = *p_p_axis;
+    LONG y_axis = *p_y_axis;
+    LONG r_axis = *p_r_axis;
+
+    //Set min rotation threshold to maintain motion.
+    //This will make asteroids spin faster at higher FPS but will look smoother. 
+    if (p_axis > 0 && p_axis < 35)
+        p_axis = 35;
+    if (y_axis > 0 && y_axis < 35)
+        y_axis = 35;
+    if (r_axis > 0 && r_axis < 35)
+        r_axis = 35;
+
+    Update_General_Rotation(i_obj_matrix, &p_axis, &r_axis, &y_axis);
+}
+
+
+//__________________________________________________________
+static void __declspec(naked) update_asteroid_rotation(void) {
+
+    __asm {
+        push ebp
+        push esi
+        push edi
+
+        push[esp + 0x18]
+        push[esp + 0x18]
+        push[esp + 0x18]
+        push ecx
+        call Update_Asteroid_Rotation
+        add esp, 0x10
+
+        pop edi
+        pop esi
+        pop ebp
+
+        ret 0x0C
+    }
+}
+
+
+//_____________________________________________________________________________
+static void Update_Cap_Ship_Rotation(LONG i_obj_matrix[3][3], LONG* obj_struct) {
+
+    Update_General_Rotation(i_obj_matrix, &obj_struct[17], &obj_struct[19], &obj_struct[18]);
 }
 
 
@@ -810,6 +884,11 @@ void Modifications_ObjectRotation() {
     MemWrite16(0x413F99, 0x3D8B, 0xE890);
     FuncWrite32(0x413F9B, 0x4C51CC, (DWORD)&update_object_movement_at_24_fps);
     //----------------------------------------------------------------------------------------------------------------------
+
+    MemWrite8(0x47DFF0, 0x8B, 0xE9);
+    FuncWrite32(0x47DFF1, 0x56042444, (DWORD)&update_general_rotation);
+
+    FuncReplace32(0x401EF8, 0x07C0F4, (DWORD)&update_asteroid_rotation);
 }
 
 #else
@@ -882,6 +961,11 @@ void Modifications_ObjectRotation() {
     MemWrite8(0x456323, 0xA1, 0xE8);
     FuncWrite32(0x456324, 0x4C0640, (DWORD)&update_object_movement_at_24_fps);
     //----------------------------------------------------------------------------------------------------------------------
+
+    MemWrite8(0x49F8B0, 0x8B, 0xE9);
+    FuncWrite32(0x49F8B1, 0x56042444, (DWORD)&update_general_rotation);
+
+    FuncReplace32(0x44D2B3, 0x0525F9, (DWORD)&update_asteroid_rotation);
 }
 
 #endif
