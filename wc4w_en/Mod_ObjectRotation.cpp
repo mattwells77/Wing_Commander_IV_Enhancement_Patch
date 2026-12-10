@@ -458,10 +458,16 @@ static void Update_Asteroid_Rotation(LONG i_obj_matrix[3][3], LONG* p_p_axis, LO
     //This will make asteroids spin faster at higher FPS but will look smoother. 
     if (p_axis > 0 && p_axis < 35)
         p_axis = 35;
+    else if (p_axis < 0 && p_axis > -35)
+        p_axis = -35;
     if (y_axis > 0 && y_axis < 35)
         y_axis = 35;
+    else if (y_axis < 0 && y_axis > -35)
+        y_axis = -35;
     if (r_axis > 0 && r_axis < 35)
         r_axis = 35;
+    else if (r_axis < 0 && r_axis > -35)
+        r_axis = -35;
 
     Update_General_Rotation(i_obj_matrix, &p_axis, &r_axis, &y_axis);
 }
@@ -800,17 +806,10 @@ static void __declspec(naked) update_movement_time_24_fps(void) {
 }
 
 
-//__________________________________________________________________
-static void __declspec(naked) update_object_movement_at_24_fps(void) {
-
-    __asm {
-#ifdef VERSION_WC4_DVD
-        mov edi, space_frame_time_24_fps
-#else
-        mov eax, space_frame_time_24_fps
-#endif
-        ret
-    }
+//______________________________________________________________
+static LONG MULTI_ARG1_BY_TIMING24_DIV_256(LONG arg1, LONG arg2) {
+    LONGLONG val = (LONGLONG)arg1 * space_frame_time_24_fps;
+    return LONG(val >> 8);
 }
 
 
@@ -877,12 +876,12 @@ void Modifications_ObjectRotation() {
     //set 24 Hz timer to regulate ship movement.
     MemWrite8(0x47874B, 0xA3, 0xE8);
     FuncWrite32(0x47874C, 0x4C51CC, (DWORD)&update_movement_time_24_fps);
-    //regular ship rotation/motion time.
-    //MemWrite16(0x423549, 0x3D8B, 0xE890);
-    //FuncWrite32(0x42354B, 0x4C51CC, (DWORD)&update_object_movement_at_24_fps);
-    //cap ships rotation/motion time.
-    MemWrite16(0x413F99, 0x3D8B, 0xE890);
-    FuncWrite32(0x413F9B, 0x4C51CC, (DWORD)&update_object_movement_at_24_fps);
+
+    //cap ships rotation time.
+    FuncReplace32(0x413FC8, 0x06A3A7, (DWORD)&MULTI_ARG1_BY_TIMING24_DIV_256);
+    FuncReplace32(0x41401D, 0x06A352, (DWORD)&MULTI_ARG1_BY_TIMING24_DIV_256);
+    FuncReplace32(0x414078, 0x06A2F7, (DWORD)&MULTI_ARG1_BY_TIMING24_DIV_256);
+
     //----------------------------------------------------------------------------------------------------------------------
 
     MemWrite8(0x47DFF0, 0x8B, 0xE9);
@@ -954,12 +953,12 @@ void Modifications_ObjectRotation() {
     //set 24 Hz timer to regulate ship movement.
     MemWrite8(0x411E03, 0xA3, 0xE8);
     FuncWrite32(0x411E04, 0x4C0640, (DWORD)&update_movement_time_24_fps);
-    //regular ship rotation/motion time.
-    //MemWrite8(0x454E63, 0xA1, 0xE8);
-    //FuncWrite32(0x454E64, 0x4C0640, (DWORD)&update_object_movement_at_24_fps);
-    //cap ships rotation/motion time.
-    MemWrite8(0x456323, 0xA1, 0xE8);
-    FuncWrite32(0x456324, 0x4C0640, (DWORD)&update_object_movement_at_24_fps);
+
+    //cap ships rotation time.
+    FuncReplace32(0x456361, 0x0473EA, (DWORD)&MULTI_ARG1_BY_TIMING24_DIV_256);
+    FuncReplace32(0x4563C9, 0x047382, (DWORD)&MULTI_ARG1_BY_TIMING24_DIV_256);
+    FuncReplace32(0x45642D, 0x04731E, (DWORD)&MULTI_ARG1_BY_TIMING24_DIV_256);
+
     //----------------------------------------------------------------------------------------------------------------------
 
     MemWrite8(0x49F8B0, 0x8B, 0xE9);
